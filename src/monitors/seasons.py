@@ -6,6 +6,7 @@ from data_access.contracts.util import *
 from data_access.contracts.eth_events import *
 from data_access.contracts.bean import BeanClient
 from data_access.contracts.beanstalk import BeanstalkClient
+from data_access.contracts.sunrise_delta_b import get_sunrise_delta_b
 from data_access.subgraphs.beanstalk import BeanstalkGraphClient
 from data_access.util import *
 from constants.addresses import *
@@ -41,6 +42,7 @@ class SeasonsMonitor(Monitor):
                 incentive = self._eth_event_client.get_log_range(current_season_stats.sunrise_block)
                 if len(incentive) > 0:
                     current_season_stats.sunrise_hash = incentive[0].txn_hash.hex()
+                    current_season_stats.sunrise_delta_b = self._get_sunrise_delta_b(incentive[0])
 
                 # Report season summary to users.
                 self.message_function(
@@ -48,6 +50,15 @@ class SeasonsMonitor(Monitor):
                         last_season_stats, current_season_stats, short_str=self.short_msgs
                     )
                 )
+
+    def _get_sunrise_delta_b(self, sunrise_txn):
+        """The deltaB the Sunrise used (per-Well capped), from its receipt. None if unavailable."""
+        try:
+            receipt = sunrise_txn.logs[0].receipt
+            return get_sunrise_delta_b(get_web3_instance(), receipt, BEANSTALK_ADDR, BEAN_ADDR)
+        except Exception as e:
+            logging.warning(f"Could not compute the Sunrise's effective deltaB: {e}", exc_info=True)
+            return None
 
     def _wait_until_expected_sunrise(self):
         """Wait until beanstalk is eligible for a sunrise call.
@@ -129,7 +140,29 @@ class SeasonsMonitor(Monitor):
         # Sort highest liquidity wells first
         wells_info = sorted(wells_info, key=lambda x: x['liquidity'], reverse=True)
 
-        ret_string += f'\n⚖️ {"+" if delta_b > 0 else ""}{round_num(delta_b, 0)} TWA deltaB'
+        # `delta_b` from the subgraph sums the raw WellOracle events, before Beanstalk's per-Well cap.
+        # Report the deltaB Sunrise used instead, and say so when it is not available.
+        sunrise_delta_b = getattr(current_season_stats, "sunrise_delta_b", None)
+        if sunrise_delta_b is not None:
+            effective_delta_b = bean_to_float(sunrise_delta_b.effective_total)
+            ret_string += f'\n⚖️ {"+" if effective_delta_b > 0 else ""}{round_num(effective_delta_b, 0)} TWA deltaB'
+            for well in sunrise_delta_b.implausible_wells:
+                ret_string += (
+                    f"\n⚠️ {SILO_TOKENS_MAP.get(well.well, well.well)} oracle reported "
+                    f"{round_num(bean_to_float(well.raw), 0)} deltaB, more than the Bean supply. "
+                    f"Sunrise capped it at {round_num(bean_to_float(well.effective), 0)}."
+                )
+        else:
+            ret_string += (
+                f'\n⚖️ {"+" if delta_b > 0 else ""}{round_num(delta_b, 0)} TWA deltaB '
+                "(sum of Well oracles before the per-Well cap)"
+            )
+        if not short_str and sunrise_delta_b is not None and sunrise_delta_b.clipped_wells:
+            clipped = ", ".join(
+                f"{SILO_TOKENS_MAP.get(w.well, w.well)} {round_num(bean_to_float(w.raw), 0)}"
+                for w in sunrise_delta_b.clipped_wells
+            )
+            ret_string += f"\n✂️ Capped at ±{round_num(bean_to_float(sunrise_delta_b.cap), 0)} per Well: {clipped}"
 
         # Full string message.
         if not short_str:
@@ -147,7 +180,7 @@ class SeasonsMonitor(Monitor):
             for well_info in wells_info:
                 ret_string += f"\n🌊 {SILO_TOKENS_MAP[well_info['pool'].lower()]}: ${round_num(token_to_float(well_info['liquidity'], 6), 0)} - "
                 ret_string += (
-                    f"_deltaB [{round_num(token_to_float(well_info['delta_b'], 6), 0)}], "
+                    f"_current deltaB [{round_num(token_to_float(well_info['delta_b'], 6), 0)}], "
                 )
                 ret_string += f"price [${round_num(token_to_float(well_info['price'], 6), 4)}]_"
 
