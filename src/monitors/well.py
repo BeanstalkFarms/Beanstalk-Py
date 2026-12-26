@@ -4,6 +4,7 @@ from data_access.contracts.util import *
 from data_access.contracts.eth_events import *
 from data_access.contracts.bean import BeanClient
 from data_access.contracts.well import WellClient
+from data_access.contracts.well_sync import sync_added_liquidity
 from data_access.subgraphs.basin import BasinGraphClient
 from data_access.util import *
 from constants.addresses import *
@@ -168,6 +169,15 @@ def well_event_str(event_log, bean_reporting, basin_graph_client, bean_client, w
             address, web3=web3
         )
     elif event_log.event == "Sync":
+        receipt = getattr(event_log, "receipt", None)
+        if receipt is None:
+            receipt = tools.util.get_txn_receipt_or_wait(
+                web3 or get_web3_instance(), event_log.transactionHash
+            )
+        if not sync_added_liquidity(receipt, address, tokens, event_log.logIndex):
+            # Only the reserves were updated, e.g. by a Sunrise. No liquidity was added.
+            return ""
+
         is_lpish = True
         event_str += f"📥 LP added - "
         # subgraph may be down, providing no deposit data.
