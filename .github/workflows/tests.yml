@@ -28,5 +28,7 @@ jobs:
       - name: Compare the installed packages with constraints.txt
         run: |
           docker run --rm bots-py-test python -m pip check
+          docker run --rm python:3.11-slim python -m pip freeze > expected.txt
+          sed -e 's/ *#.*//' -e '/^$/d' constraints.txt >> expected.txt
           docker run --rm bots-py-test python -m pip freeze | tr _ - | sort > installed.txt
-          sed -e 's/ *#.*//' -e '/^$/d' constraints.txt | tr _ - | sort | diff - installed.txt
+          tr _ - < expected.txt | sort -u | diff - installed.txt
