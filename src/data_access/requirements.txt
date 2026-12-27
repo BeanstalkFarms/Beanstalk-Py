@@ -3,4 +3,5 @@ hexbytes==0.2.3
 gql[aiohttp]==3.0.0b0
 web3==5.31.4
 websockets==9.1
-setuptools==56.0
+# web3 5 imports pkg_resources, which setuptools 82 removed. 75.3.4 is the last version for Python 3.8.
+setuptools==75.3.4
