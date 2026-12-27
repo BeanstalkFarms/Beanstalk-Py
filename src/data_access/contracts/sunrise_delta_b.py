@@ -150,7 +150,7 @@ def get_sunrise_delta_b(web3, receipt, beanstalk_addr: str, bean_addr: str) -> O
         return None
     block = int(receipt["blockNumber"])
     bean = web3.eth.contract(
-        address=web3.toChecksumAddress(bean_addr),
+        address=web3.to_checksum_address(bean_addr),
         abi=[
             {
                 "inputs": [],
@@ -166,7 +166,7 @@ def get_sunrise_delta_b(web3, receipt, beanstalk_addr: str, bean_addr: str) -> O
         {
             "fromBlock": block,
             "toBlock": block,
-            "address": web3.toChecksumAddress(bean_addr),
+            "address": web3.to_checksum_address(bean_addr),
             "topics": [TRANSFER_TOPIC],
         }
     )

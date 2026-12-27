@@ -157,7 +157,12 @@ def get_web3_instance():
     # functionality. Monitoring is done through periodic get_new_events calls.
     # return Web3(WebsocketProvider(URL, websocket_timeout=60))
     if not hasattr(_thread_local, "web3_instance"):
-        _thread_local.web3_instance = Web3(CountingHTTPProvider(RPC_URL))
+        # web3 asks for the chain id twice per contract call. Send that request once; the counts include the rest.
+        _thread_local.web3_instance = Web3(
+            CountingHTTPProvider(
+                RPC_URL, cache_allowed_requests=True, cacheable_requests={"eth_chainId"}
+            )
+        )
     return _thread_local.web3_instance
 
 
@@ -194,7 +199,7 @@ def get_fertilizer_contract(web3):
 def get_erc20_contract(web3, address):
     """Get a web3.eth.contract object for a standard ERC20 token contract."""
     # Ignore checksum requirement.
-    address = web3.toChecksumAddress(address.lower())
+    address = web3.to_checksum_address(address.lower())
     return web3.eth.contract(address=address, abi=erc20_abi)
 
 
@@ -203,7 +208,7 @@ def get_tokens_sent(token, txn_hash, recipient, log_end_index):
     logs = get_erc20_transfer_logs_in_txn(token, txn_hash, recipient, log_end_index)
     total_sum = 0
     for entry in logs:
-        total_sum += int(entry.data, 16)
+        total_sum += Web3.to_int(entry.data)
     return total_sum
 
 
@@ -217,7 +222,7 @@ def get_eth_sent(txn_hash, recipient, web3, log_end_index):
     logs = get_erc20_transfer_logs_in_txn(WRAPPED_ETH, txn_hash, recipient, log_end_index)
     total_sum = 0
     for entry in logs:
-        total_sum += int(entry.data, 16)
+        total_sum += Web3.to_int(entry.data)
     if total_sum != 0:
         return total_sum
 
@@ -269,7 +274,7 @@ def get_erc20_info(addr, web3=None):
         logging.info(f"Querying chain for erc20 token info of {addr}.")
         if not web3:
             web3 = get_web3_instance()
-        # addr = web3.toChecksumAddress(addr)
+        # addr = web3.to_checksum_address(addr)
         contract = get_erc20_contract(web3, address=addr)
         name = call_contract_function_with_retry(contract.functions.name())
         # Use custom in-house Beanstalk Symbol name, if set, otherwise default to on-chain symbol.
@@ -298,7 +303,7 @@ def get_constant_product_well_lp_bdv(addr, web3=None):
 
 def is_valid_wallet_address(address):
     """Return True is address is a valid ETH address. Else False."""
-    if not Web3.isAddress(address):
+    if not Web3.is_address(address):
         return False
     return True
 
@@ -331,7 +336,7 @@ def get_erc20_transfer_logs_in_txn(token, txn_hash, recipient, log_end_index, we
         if log.logIndex >= log_end_index:
             break
         try:
-            if log.address == token and log.topics[0].hex() == ERC20_TRANSFER_EVENT_SIG and topic_is_address(log.topics[2], recipient):
+            if log.address == token and log.topics[0].to_0x_hex() == ERC20_TRANSFER_EVENT_SIG and topic_is_address(log.topics[2], recipient):
                 retval.append(log)
         # Ignore anonymous events (logs without topics).
         except IndexError:
@@ -385,7 +390,7 @@ def underlying_if_unripe(token):
 
 def get_test_entries(dry_run=None):
     """Get a list of onchain transaction entries to use for testing."""
-    from attributedict.collections import AttributeDict
+    from web3.datastructures import AttributeDict
     from hexbytes import HexBytes
 
     time.sleep(1)

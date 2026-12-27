@@ -289,7 +289,7 @@ def well_event_str(event_log, bean_reporting, basin_graph_client, bean_client, w
                 event_str += f"\n_{liqudity_usd}_ "
         event_str += f"\n{value_to_emojis(value)}"
 
-    event_str += f"\n<https://arbiscan.io/tx/{event_log.transactionHash.hex()}>"
+    event_str += f"\n<https://arbiscan.io/tx/{event_log.transactionHash.to_0x_hex()}>"
     # Empty line that does not get stripped.
     event_str += "\n_ _"
     return event_str

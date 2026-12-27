@@ -1,4 +1,4 @@
-from attributedict.collections import AttributeDict
+from web3.datastructures import AttributeDict
 from hexbytes import HexBytes
 
 entries = [

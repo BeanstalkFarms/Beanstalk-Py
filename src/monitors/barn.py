@@ -67,7 +67,7 @@ class BarnRaiseMonitor(Monitor):
             # Transfer or some other uninteresting transaction.
             return
 
-        event_str += f"\n<https://arbiscan.io/tx/{event_log.transactionHash.hex()}>"
+        event_str += f"\n<https://arbiscan.io/tx/{event_log.transactionHash.to_0x_hex()}>"
         # Empty line that does not get stripped.
         event_str += "\n_ _"
         self.message_function(event_str)

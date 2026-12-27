@@ -64,7 +64,7 @@ TXN_MEMORY_SIZE_LIMIT = 100
 # Newline character to get around limits of f-strings.
 NEWLINE_CHAR = "\n"
 
-ERC20_TRANSFER_EVENT_SIG = Web3.keccak(text="Transfer(address,address,uint256)").hex()
+ERC20_TRANSFER_EVENT_SIG = Web3.keccak(text="Transfer(address,address,uint256)").to_0x_hex()
 
 # Incomplete of Beanstalk Terming of Tokens for human use.
 SILO_TOKENS_MAP = {

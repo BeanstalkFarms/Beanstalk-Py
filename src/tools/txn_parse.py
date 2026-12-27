@@ -12,7 +12,7 @@ import logging
 import os
 from pprint import pformat
 import time
-from web3 import Web3, WebsocketProvider
+from web3 import LegacyWebSocketProvider, Web3
 from web3.datastructures import AttributeDict
 from web3.exceptions import TransactionNotFound
 from web3.logs import DISCARD
@@ -42,7 +42,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     URL = "wss://eth-mainnet.g.alchemy.com/v2/" + args.key
-    web3 = Web3(WebsocketProvider(URL, websocket_timeout=60))
+    web3 = Web3(LegacyWebSocketProvider(URL, websocket_timeout=60))
 
     # Get receipt from chain.
     receipt = tools.util.get_txn_receipt_or_wait(web3, args.txn_hash)

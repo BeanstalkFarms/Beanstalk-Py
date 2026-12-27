@@ -9,7 +9,7 @@ import argparse
 import logging
 import os
 from constants.addresses import BEANSTALK_ADDR
-from web3 import Web3, WebsocketProvider
+from web3 import LegacyWebSocketProvider, Web3
 
 
 logging.basicConfig(level=logging.WARNING)
@@ -59,9 +59,9 @@ if __name__ == "__main__":
     #     exit(0)
 
     URL = "wss://eth-mainnet.g.alchemy.com/v2/" + args.key
-    web3 = Web3(WebsocketProvider(URL, websocket_timeout=60))
+    web3 = Web3(LegacyWebSocketProvider(URL, websocket_timeout=60))
 
-    event_signature_hash = Web3.keccak(text=args.event_definition).hex()
+    event_signature_hash = Web3.keccak(text=args.event_definition).to_0x_hex()
     print(f"event signature: {event_signature_hash}")
 
     latest_searched_block = web3.eth.get_block("latest").number
@@ -86,7 +86,7 @@ if __name__ == "__main__":
         entries = filter.get_all_entries()
         for entry in reversed(entries):  # Newest to oldest.
             entry_matches.append(
-                (entry["transactionHash"].hex(), entry["blockNumber"], entry)
+                (entry["transactionHash"].to_0x_hex(), entry["blockNumber"], entry)
             )  # txn hash
             if len(entry_matches) >= args.num_txns:
                 break

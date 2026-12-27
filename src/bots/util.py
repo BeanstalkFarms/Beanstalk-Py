@@ -11,9 +11,40 @@ from discord.ext import tasks, commands
 
 from data_access.contracts.util import *
 
-class DiscordSidebarClient(discord.ext.commands.Bot):
+class DiscordBot(discord.ext.commands.Bot):
+    """Setup shared by all Discord bots."""
+
+    def __init__(self):
+        # The default excludes the privileged intents. Discord refuses the login of a bot that requests
+        # a privileged intent which is not switched on for it in the Developer Portal.
+        self._requested_intents = discord.Intents.default()
+        super().__init__(
+            command_prefix=commands.when_mentioned_or("!"), intents=self._requested_intents
+        )
+
+    async def setup_hook(self):
+        """Runs once after the login and before the bot connects. Background tasks can only start here."""
+        # Without this intent, Discord leaves the text of messages empty, except in DMs and mentions.
+        flags = self.application_flags
+        if flags.gateway_message_content or flags.gateway_message_content_limited:
+            self._requested_intents.message_content = True
+        logging.info(f"Message content intent: {self.intents.message_content}")
+
+    def run(self, token):
+        # The root logger already handles the logs of the library.
+        super().run(token, log_handler=None)
+
+    # The library logs these as errors by default, which would post them to the report channel.
+    async def on_error(self, event_method, *args, **kwargs):
+        logging.warning(f"Ignoring exception in {event_method}", exc_info=True)
+
+    async def on_command_error(self, context, exception):
+        logging.warning(f"Ignoring exception in command {context.command}: {exception!r}")
+
+
+class DiscordSidebarClient(DiscordBot):
     def __init__(self, monitor, prod=False):
-        super().__init__(command_prefix=commands.when_mentioned_or("!"))
+        super().__init__()
 
         self.nickname = ""
         self.last_nickname = ""
@@ -33,6 +64,8 @@ class DiscordSidebarClient(discord.ext.commands.Bot):
         # https://discordpy.readthedocs.io/en/latest/api.html#exceptions
         self._update_naming.add_exception_type(discord.DiscordException)
 
+    async def setup_hook(self):
+        await super().setup_hook()
         # Start the price display task in the background.
         self._update_naming.start()
 
@@ -146,7 +179,7 @@ def event_sig_in_receipt(event_sig, receipt):
     """Return True if an event signature appears in any raw logs from a receipt."""
     for log in receipt.logs:
         try:
-            if log.topics[0].hex() == event_sig:
+            if log.topics[0].to_0x_hex() == event_sig:
                 return True
         # Ignore anonymous events (logs without topics).
         except IndexError:

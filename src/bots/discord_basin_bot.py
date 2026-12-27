@@ -24,9 +24,9 @@ class Channel(Enum):
     WELLS_OTHER = 3
 
 
-class DiscordClient(discord.ext.commands.Bot):
+class DiscordClient(util.DiscordBot):
     def __init__(self, prod=False, dry_run=None):
-        super().__init__(command_prefix=commands.when_mentioned_or("!"))
+        super().__init__()
         self.nickname = ""
 
         if prod:
@@ -73,6 +73,9 @@ class DiscordClient(discord.ext.commands.Bot):
 
         # Ignore exceptions of this type and retry. Note that no logs will be generated.
         self.send_queued_messages.add_exception_type(discord.errors.DiscordServerError)
+
+    async def setup_hook(self):
+        await super().setup_hook()
         # Start the message queue sending task in the background.
         self.send_queued_messages.start()
 

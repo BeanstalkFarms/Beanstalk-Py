@@ -25,7 +25,7 @@ def add_event_to_dict(signature, sig_dict, sig_list):
         - event_name:signature_hash
     """
     event_name = signature.split("(")[0]
-    event_signature_hash = Web3.keccak(text=signature).hex()
+    event_signature_hash = Web3.keccak(text=signature).to_0x_hex()
     sig_dict[event_name] = event_signature_hash
     sig_dict[event_signature_hash] = event_name
     sig_list.append(event_signature_hash)
@@ -427,7 +427,7 @@ class EthEventsClient:
         for entry in new_entries:
             # There can be zero topics for dry run
             if len(entry.get("topics", [])) > 0:
-                topic_hash = entry["topics"][0].hex()
+                topic_hash = entry["topics"][0].to_0x_hex()
                 # Do not process topics outside of this classes topics of interest.
                 if topic_hash not in self._events_dict:
                     logging.warning(
@@ -494,8 +494,8 @@ class EthEventsClient:
         decoded_logs = []
         for (_, event_name), contract in self._contract_event_sources.items():
             try:
-                decoded_type_logs = contract.events[event_name]().processReceipt(receipt, errors=DISCARD)
-            except web3_exceptions.ABIEventFunctionNotFound:
+                decoded_type_logs = contract.events[event_name]().process_receipt(receipt, errors=DISCARD)
+            except web3_exceptions.ABIEventNotFound:
                 continue
             for log in decoded_type_logs:
                 # Attach the full receipt so downstream monitors do not fetch it again.
