@@ -38,13 +38,12 @@ class Channel(Enum):
     CONTRACT_MIGRATED = 7
     TELEGRAM_FWD = 8
 
-class DiscordClient(discord.ext.commands.Bot):
+class DiscordClient(util.DiscordBot):
     def __init__(self, prod=False, telegram_token=None, dry_run=None):
-        super().__init__(command_prefix=commands.when_mentioned_or("!"))
+        super().__init__()
         # self.add_cog(WalletMonitoring(self))
         configure_bot_commands(self)
         self.nickname = ""
-        self._update_naming.start()
 
         if prod:
             self._chat_id_report = BS_DISCORD_CHANNEL_ID_REPORT
@@ -155,6 +154,10 @@ class DiscordClient(discord.ext.commands.Bot):
 
         # Ignore exceptions of this type and retry. Note that no logs will be generated.
         self.send_queued_messages.add_exception_type(discord.errors.DiscordServerError)
+
+    async def setup_hook(self):
+        await super().setup_hook()
+        self._update_naming.start()
         # Start the message queue sending task in the background.
         self.send_queued_messages.start()
 
@@ -325,7 +328,7 @@ class DiscordClient(discord.ext.commands.Bot):
         if message.channel.id in self.channels_to_fwd:
             forwarded_message = (
                 f"Forwarded Discord message\n"
-                f"From *{message.author}* in {message.channel.name}\n\n"
+                f"From *{message.author.name}#{message.author.discriminator}* in {message.channel.name}\n\n"
                 f"{util.strip_custom_discord_emojis(message.content)}"
             )
             self.send_msg_telegram_fwd(forwarded_message)

@@ -12,4 +12,4 @@ if [ -n "$2" ]; then
 fi
 
 # Start the requested bot
-python3.8 -m $1
+python3.11 -m $1

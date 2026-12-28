@@ -8,7 +8,7 @@ import argparse
 import logging
 import json
 import os
-from web3 import Web3, WebsocketProvider
+from web3 import LegacyWebSocketProvider, Web3
 
 import tools.util
 from constants.addresses import BEANSTALK_ADDR as BEANSTALK_DIAMOND
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     URL = "wss://eth-mainnet.g.alchemy.com/v2/" + args.key
-    web3 = Web3(WebsocketProvider(URL, websocket_timeout=60))
+    web3 = Web3(LegacyWebSocketProvider(URL, websocket_timeout=60))
 
     # Load abi.
     with open(args.abi_path) as abi_file:

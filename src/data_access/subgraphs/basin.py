@@ -65,7 +65,7 @@ class BasinGraphClient(object):
         """
         query_str = f"""
             query {{
-                deposit(id: "{txn_hash.hex()}-{str(log_index)}") {{
+                deposit(id: "{txn_hash.to_0x_hex()}-{str(log_index)}") {{
                     reserves
                     amountUSD
                 }}

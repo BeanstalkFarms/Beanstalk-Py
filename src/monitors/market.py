@@ -57,7 +57,7 @@ class MarketMonitor(Monitor):
             # Ignore second+ events for a single multi-event transaction.
             if not event_str:
                 continue
-            event_str += f"\n<https://arbiscan.io/tx/{event_logs[0].transactionHash.hex()}>"
+            event_str += f"\n<https://arbiscan.io/tx/{event_logs[0].transactionHash.to_0x_hex()}>"
             # Empty line that does not get stripped.
             event_str += "\n_ _"
             self.message_function(event_str)
@@ -118,18 +118,18 @@ class MarketMonitor(Monitor):
         # If this was a pure cancel (not relist or reorder).
         if (
             event_log.event == "PodListingCancelled"
-            and not self.beanstalk_contract.events["PodListingCreated"]().processReceipt(
+            and not self.beanstalk_contract.events["PodListingCreated"]().process_receipt(
                 transaction_receipt, errors=DISCARD
             )
-            and not self.beanstalk_contract.events["PodOrderFilled"]().processReceipt(
+            and not self.beanstalk_contract.events["PodOrderFilled"]().process_receipt(
                 transaction_receipt, errors=DISCARD
             )
         ) or (
             event_log.event == "PodOrderCancelled"
-            and not self.beanstalk_contract.events["PodOrderCreated"]().processReceipt(
+            and not self.beanstalk_contract.events["PodOrderCreated"]().process_receipt(
                 transaction_receipt, errors=DISCARD
             )
-            and not self.beanstalk_contract.events["PodListingFilled"]().processReceipt(
+            and not self.beanstalk_contract.events["PodListingFilled"]().process_receipt(
                 transaction_receipt, errors=DISCARD
             )
         ):
@@ -141,7 +141,7 @@ class MarketMonitor(Monitor):
                 # If this listing did not exist, ignore cancellation.
                 if pod_listing is None:
                     logging.info(
-                        f"Ignoring null listing cancel with graph id {listing_graph_id} and txn hash {event_log.transactionHash.hex()}"
+                        f"Ignoring null listing cancel with graph id {listing_graph_id} and txn hash {event_log.transactionHash.to_0x_hex()}"
                     )
                     return ""
                 pod_amount_str = round_num(pods_to_float(int(pod_listing["amount"])), 0)
@@ -158,7 +158,7 @@ class MarketMonitor(Monitor):
                 # If this order did not exist, ignore cancellation.
                 if pod_order is None:
                     logging.info(
-                        f"Ignoring null order cancel with graph id {order_id} and txn hash {event_log.transactionHash.hex()}"
+                        f"Ignoring null order cancel with graph id {order_id} and txn hash {event_log.transactionHash.to_0x_hex()}"
                     )
                     return ""
                 pod_amount = (float(pod_order["beanAmount"]) - float(pod_order["beanAmountFilled"])) / float(pod_order["pricePerPod"])
@@ -169,7 +169,7 @@ class MarketMonitor(Monitor):
         # If a new listing or relisting.
         elif event_log.event == "PodListingCreated":
             # Check if this was a relist, if so send relist message.
-            if self.beanstalk_contract.events["PodListingCancelled"]().processReceipt(
+            if self.beanstalk_contract.events["PodListingCancelled"]().process_receipt(
                 transaction_receipt, errors=DISCARD
             ):
                 event_str += f"♻ Pods re-Listed"
@@ -179,7 +179,7 @@ class MarketMonitor(Monitor):
         # If a new order or reorder.
         elif event_log.event == "PodOrderCreated":
             # Check if this was a relist.
-            if self.beanstalk_contract.events["PodOrderCancelled"]().processReceipt(
+            if self.beanstalk_contract.events["PodOrderCancelled"]().process_receipt(
                 transaction_receipt, errors=DISCARD
             ):
                 event_str += f"♻ Pods re-Ordered"

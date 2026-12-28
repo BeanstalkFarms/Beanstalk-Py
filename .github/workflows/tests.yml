@@ -1,0 +1,34 @@
+name: Tests
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The tests and imports below make no requests
+      RPC_URL: localhost:8545
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -f docker/Dockerfile -t bots-py-test .
+      - name: Unit tests
+        run: docker run --rm -e RPC_URL -e PYTHONPATH bots-py-test python -m unittest discover -s src/tests -t src -v
+      - name: Import every bot
+        run: |
+          for file in src/bots/*_bot.py; do
+            module="bots.$(basename "$file" .py)"
+            docker run --rm -e RPC_URL -e PYTHONPATH bots-py-test python -c "import $module; print('$module')"
+          done
+      - name: Compare the installed packages with constraints.txt
+        run: |
+          docker run --rm bots-py-test python -m pip check
+          docker run --rm python:3.11-slim python -m pip freeze > expected.txt
+          sed -e 's/ *#.*//' -e '/^$/d' constraints.txt >> expected.txt
+          docker run --rm bots-py-test python -m pip freeze | tr _ - | sort > installed.txt
+          tr _ - < expected.txt | sort -u | diff - installed.txt

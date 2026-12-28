@@ -69,7 +69,7 @@ class ContractsMigrated(Monitor):
 
         event_str += f"\nL2 Receiver: {shorten_eth_address(receiver)}"
         event_str += breakdown_str
-        event_str += f"\n<https://arbiscan.io/tx/{event_logs[0].transactionHash.hex()}>"
+        event_str += f"\n<https://arbiscan.io/tx/{event_logs[0].transactionHash.to_0x_hex()}>"
         event_str += "\n_ _"
         self.message_function(event_str)
 

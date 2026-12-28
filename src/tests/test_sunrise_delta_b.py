@@ -147,7 +147,7 @@ class SupplyAtCaptureTest(unittest.TestCase):
             eth = _Eth()
 
             @staticmethod
-            def toChecksumAddress(a):
+            def to_checksum_address(a):
                 return a
 
         result = get_sunrise_delta_b(_Web3(), receipt, BEANSTALK, BEAN)

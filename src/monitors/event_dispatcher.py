@@ -93,7 +93,7 @@ class EventDispatcher(Monitor):
                     route_counts[route.name]["errors"] += 1
                     logging.error(
                         f"EventDispatcher route {route.name} failed for txn "
-                        f"{txn_pair.txn_hash.hex()}",
+                        f"{txn_pair.txn_hash.to_0x_hex()}",
                         exc_info=True,
                     )
 

@@ -1,7 +1,7 @@
 # Graphs
 This package includes Python modules for interacting with Beanstalk subgraphs. There are two subgraphs: _beanstalk_ and _bean_.
 
-https://gql.readthedocs.io/en/v3.0.0b0/
+https://gql.readthedocs.io/en/stable/
 
 ## Beanstalk Subgraph
 The beanstalk subgraph tracks the complete state of Beanstalk as well as time series data for the Beanstalk Protocol.
@@ -24,7 +24,7 @@ https://api.studio.thegraph.com/query/6727/bean/v1.1.11 (centralized)
 https://gateway.thegraph.com/api/[api-key]/subgraphs/id/0x925753106fcdb6d2f30c3db295328a0a1c5fd1d1-1
 
 ## Python Client Configuration
-The client is built on top of [GQL 3](https://gql.readthedocs.io/en/v3.0.0b0/). Underlying connections are made using HTTP through the [aiohttp](https://docs.aiohttp.org/en/stable/) library. Each subgraph has its own module.
+The client is built on top of [GQL 4](https://gql.readthedocs.io/en/stable/). Underlying connections are made using HTTP through the [aiohttp](https://docs.aiohttp.org/en/stable/) library. Each subgraph has its own module.
 
 ## Graph Data
 To see what data is available through the subgraphs go to https://lucasconstantino.github.io/graphiql-online/ and enter the API URLs above.
@@ -44,7 +44,7 @@ it is used in these libraries and what the different classes look like.
 `sig = 'updateSilo(address)'`
 
 ### Signature hash derived from ABI.
-`sig_hash = Web3.keccak(text=sig).hex()`
+`sig_hash = Web3.keccak(text=sig).to_0x_hex()`
 
 ### The first characters of the signature hash match the input hash of the txn if the txn is calling the method the signature was derived from.
 

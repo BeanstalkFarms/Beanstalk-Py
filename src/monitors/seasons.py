@@ -41,7 +41,7 @@ class SeasonsMonitor(Monitor):
                 # Get the txn hash for this sunrise call
                 incentive = self._eth_event_client.get_log_range(current_season_stats.sunrise_block)
                 if len(incentive) > 0:
-                    current_season_stats.sunrise_hash = incentive[0].txn_hash.hex()
+                    current_season_stats.sunrise_hash = incentive[0].txn_hash.to_0x_hex()
                     current_season_stats.sunrise_delta_b = self._get_sunrise_delta_b(incentive[0])
 
                 # Report season summary to users.

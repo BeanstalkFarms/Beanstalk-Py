@@ -3,18 +3,18 @@ import logging
 import json
 import os
 import time
-from web3 import Web3, WebsocketProvider
+from web3 import LegacyWebSocketProvider, Web3
 from web3.datastructures import AttributeDict
 from web3.logs import DISCARD
 
 
 URL = "wss://" + os.environ["RPC_URL"]
-web3 = Web3(WebsocketProvider(URL, websocket_timeout=60))
+web3 = Web3(LegacyWebSocketProvider(URL, websocket_timeout=60))
 
 
 def decode_logs(txn_receipt, event):
     """Returns all decoded logs of an event in a receipt."""
-    return event.processReceipt(txn_receipt, errors=DISCARD)
+    return event.process_receipt(txn_receipt, errors=DISCARD)
 
 
 def get_decoded_logs(txn_receipt, contract):
@@ -50,7 +50,7 @@ def format_log_str(log, indent=0):
         if isinstance(value, AttributeDict):
             str_value = f"\n{format_log_str(value, 2)}"
         elif isinstance(value, HexBytes):
-            str_value = value.hex()
+            str_value = value.to_0x_hex()
         else:
             str_value = str(value)
         item_str = f'{" " * indent}{key}: {str_value}'
